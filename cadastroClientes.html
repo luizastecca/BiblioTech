@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Cadastro de Clientes</title>
+</head>
+
+<body>
+    <header>
+        <div class="logo-area">
+            <img src="logo_bibliotech.png" alt="imagem de logo" class="logo" />
+        </div>
+        <nav class="page-nav">
+            <ul>
+                <li><a href="index.html">INÍCIO</a></li>
+                <li><a href="cadastroClientes.html">CADASTRAR CLIENTES</a></li>
+                <li><a href="buscaLivros.html">BUSCAR LIVROS</a></li>
+                <li><a href="painelEmprestimos.html">EMPRÉSTIMOS</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="barra">
+            <h2>CADASTRO DE LEITORES</h2>
+        </section>
+        <div class="formulario" id="form">
+            <h3>Nome Completo</h3>
+            <input type="text" id="nome" placeholder="Digite o nome completo">
+            <h3>CPF</h3>
+            <input type="text" id="cpf" placeholder="Digite o CPF">
+            <h3>E-mail</h3>
+            <input type="email" id="email" placeholder="Digite o e-mail">
+            <div class="btnSalva">
+                <button onclick="salvarCliente()">CADASTRAR</button>
+            </div>
+        </div>
+
+        <section class="barra" style="margin-top: 40px;">
+            <h2>LEITORES CADASTRADOS</h2>
+        </section>
+
+        <div id="container-clientes" style="margin: 20px; padding: 10px;">
+            </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
