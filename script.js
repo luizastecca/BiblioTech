@@ -1,3 +1,39 @@
+
+// Recupera o nome salvo ou define um valor padrão caso não encontre nada (ex: 'Visitante')
+const USUARIO_LOGADO = localStorage.getItem('usuarioLogadoNome') || 'Visitante';
+
+// Exemplo de uso posterior:
+console.log(`Seja bem-vindo, ${USUARIO_LOGADO}!`);0
+
+function fazerLogin() {
+    const usuario = document.getElementById('user').value.trim();
+    const senha = document.getElementById('pass').value;
+    
+    // LOGIN DO ADMINISTRADOR
+    if (usuario === 'adm' && senha === '678') {
+       localStorage.setItem('clienteLogado', JSON.stringify({ nome: 'Administrador', funcao: 'admin' })); // Adicionado para controle
+    window.location.href = "inicioAdm.html";
+    return;
+    }
+
+    const clientes = JSON.parse(localStorage.getItem('meusClientes')) || [];
+    const clienteEncontrado = clientes.find(cliente =>
+        cliente.nome.toLowerCase() === usuario.toLowerCase()
+    );
+
+    // LOGIN DO CLIENTE
+    if (clienteEncontrado && senha === '123') {
+        localStorage.setItem('clienteLogado', JSON.stringify(clienteEncontrado));
+        // SALVA O NOME DO CLIENTE AQUI:
+        localStorage.setItem('usuarioLogadoNome', clienteEncontrado.nome); 
+        window.location.href = "inicio.html";
+        return;
+    }
+    
+    alert("Usuário não cadastrado ou senha incorreta!");
+}
+
+
 // Cadastro de Clientes
 function salvarCliente() {
     const cliente = {
@@ -42,6 +78,7 @@ function renderizarClientes() {
         `;
         container.innerHTML += card;
     });
+    
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -119,35 +156,231 @@ if (inputLivro) {
 function guardarSelecaoLivro(titulo, autor, capa) {
     const livroSelecionado = { titulo, autor, capa };
     localStorage.setItem('livroSelecionado', JSON.stringify(livroSelecionado));
-    alert(`Livro "${titulo}" selecionado! Vá para a página PAINEL para finalizar o empréstimo.`);
+    alert(`Livro "${titulo}" selecionado! Vá para a página EMPRÉSTIMO para finaliza-lo.`);
 }
 
+// Função chamada ao clicar em "SELECIONAR LIVRO"
+function guardarSelecaoLivroLeitor(titulo, autor, capa) {
+    // 1. Pega o usuário que está logado no sistema
+    const usuarioLogado = JSON.parse(localStorage.getItem('clienteLogado'));
 
-// Painel de Empréstimos:
-const selectCliente = document.querySelector('#select-cliente');
+    // Se não houver usuário logado, impede o empréstimo
+    if (!usuarioLogado) {
+        alert("Erro: Você precisa estar logado para pegar um livro emprestado!");
+        window.location.href = "login.html"; // Altere para a sua página de login real
+        return;
+    }
+
+    // Calcula a data de devolução (Hoje + 7 dias)
+    const hoje = new Date();
+    const dataDevolucaoObjeto = new Date(hoje);
+    dataDevolucaoObjeto.setDate(hoje.getDate() + 7);
+    const dataFormatada = dataDevolucaoObjeto.toLocaleDateString('pt-BR');
+
+    // Cria o objeto do novo empréstimo vinculando ao nome do usuário logado
+    const novoEmprestimo = {
+        clienteNome: usuarioLogado.nome, // Vincula o livro ao usuário atual
+        livroTitulo: titulo,
+        livroCapa: capa,
+        dataDevolucao: dataFormatada
+    };
+
+    // Salva no array de empréstimos do LocalStorage
+    const emprestimosAtuais = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
+    emprestimosAtuais.unshift(novoEmprestimo); // Adiciona o mais recente no topo
+    localStorage.setItem('meusEmprestimos', JSON.stringify(emprestimosAtuais));
+
+    alert(`Sucesso! O livro "${titulo}" foi adicionado aos seus empréstimos.`);
+}
+function renderizarEmprestimosDoUsuario() {
+    const listaEmprestimosUI = document.querySelector('#lista-emprestimos');
+    if (!listaEmprestimosUI) return; // Segurança caso não esteja na página correta
+
+    // Busca os dados cruciais do LocalStorage
+    const todosEmprestimos = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
+    const usuarioLogado = JSON.parse(localStorage.getItem('clienteLogado'));
+
+    if (!usuarioLogado) {
+        listaEmprestimosUI.innerHTML = "<p style='color: red;'>Faça login para ver seus empréstimos.</p>";
+        return;
+    }
+
+    // 2. CONSTANTE FILTRADA: Guarda apenas os livros que batem com o nome do usuário logado
+    const meusLivrosEmprestados = todosEmprestimos.filter(
+        item => item.clienteNome.toLowerCase() === usuarioLogado.nome.toLowerCase()
+    );
+
+    // 3. Se a constante filtrada estiver vazia
+    if (meusLivrosEmprestados.length === 0) {
+        listaEmprestimosUI.innerHTML = "<p style='color: gray; text-align: center;'>Você não possui nenhum livro emprestado.</p>";
+        return;
+    }
+
+    // 4. Renderiza apenas a lista filtrada do usuário
+    listaEmprestimosUI.innerHTML = meusLivrosEmprestados.map(item => `
+        <div class="card-emprestimo" style="border: 2px solid #AEB3E3; padding: 15px; border-radius: 8px; background-color: #ffffff; width: 200px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            <img src="${item.livroCapa}" style="width: 100px; height: 140px; object-fit: cover; border-radius: 4px; margin-bottom: 10px;">
+            <h4 style="margin: 5px 0; color: #02005C; font-size: 15px;">${item.livroTitulo}</h4>
+            <p style="margin: 5px 0; font-size: 12px; color: #0019CF;"><strong>Devolução:</strong> ${item.dataDevolucao}</p>
+        </div>
+    `).join('');
+}
+
+// Garante que a renderização rode ao carregar a página de empréstimos
+document.addEventListener("DOMContentLoaded", () => {
+    renderizarEmprestimosDoUsuarioLeitor();
+});
+
+// // Painel de Empréstimos:
+// const selectCliente = document.querySelector('#select-cliente');
+// const divLivroInfo = document.querySelector('#livro-selecionado-info');
+// const btnEmprestar = document.querySelector('#btn-emprestar');
+// const listaEmprestimosUI = document.querySelector('#lista-emprestimos');
+// const btnLimparEmprestimos = document.querySelector('#btn-limpar-emprestimos');
+
+// //
+// if (selectCliente) {
+//     //Carrega os dados iniciais na tela
+//     function inicializarPainel() {
+//         // Pega os clientes cadastrados
+//         const clientes = JSON.parse(localStorage.getItem('meusClientes') || '[]');
+//         if (clientes.length === 0) {
+//             selectCliente.innerHTML = '<option value="">Nenhum cliente cadastrado ainda!</option>';
+//         } else {
+//             selectCliente.innerHTML = '<option value="">Escolha um Leitor Cadastrado...</option>' + 
+//                 clientes.map(c => `<option value="${c.nome}">${c.nome} (CPF: ${c.cpf})</option>`).join('');
+//         }
+
+//         // Pega o livro que foi selecionado na página de busca
+//         const livro = JSON.parse(localStorage.getItem('livroSelecionado'));
+//         if (!livro) {
+//             divLivroInfo.innerHTML = "<p style='color:red;'>Nenhum livro selecionado! Vá na página 'BUSCAR LIVROS' primeiro.</p>";
+//             btnEmprestar.disabled = true;
+//         } else {
+//             divLivroInfo.innerHTML = `
+//                 <div style="display: flex; align-items: center; gap: 15px; background: #f0f0f0; padding: 10px; border-radius: 5px;">
+//                     <img src="${livro.capa}" style="width: 50px; height: 70px; object-fit: cover; border-radius: 4px;">
+//                     <div>
+//                         <strong>${livro.titulo}</strong><br>
+//                         <small style="color:gray;">Autor: ${livro.autor}</small>
+//                     </div>
+//                 </div>
+//             `;
+//             btnEmprestar.disabled = false;
+//         }
+
+//         // Pega a lista de empréstimos que já existem
+//         renderizarEmprestimos();
+//     }
+
+//     // Pega esses empréstimos -> cards
+//    // Pega esses empréstimos -> cards (Filtrados por Usuário)
+//     function renderizarEmprestimos() {
+//         // 1. Busca todos os empréstimos do LocalStorage
+//         const todosEmprestimos = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
+        
+//         // 2. SALVA O USUÁRIO LOGADO EM UMA CONSTANTE
+//         const usuarioLogado = JSON.parse(localStorage.getItem('clienteLogado'));
+
+//         // Se não houver ninguém logado, por segurança não mostra nada ou mostra vazio
+//         if (!usuarioLogado) {
+//             listaEmprestimosUI.innerHTML = "<p style='color: gray;'>Nenhum usuário logado detectado.</p>";
+//             return;
+//         }
+
+//         // 3. Filtra a lista: Se for Administrador, mostra tudo. Se for cliente, filtra pelo nome.
+//         const emprestimosFiltrados = usuarioLogado.funcao === 'admin' 
+//             ? todosEmprestimos 
+//             : todosEmprestimos.filter(item => item.clienteNome.toLowerCase() === usuarioLogado.nome.toLowerCase());
+
+//         // 4. Se após o filtro a lista estiver vazia
+//         if (emprestimosFiltrados.length === 0) {
+//             listaEmprestimosUI.innerHTML = "<p style='color: gray;'>Você não possui nenhum empréstimo ativo no momento.</p>";
+//             return;
+//         }
+
+//         // 5. Renderiza apenas os livros filtrados do usuário constante
+//         listaEmprestimosUI.innerHTML = emprestimosFiltrados.map(item => `
+//             <div class="card-emprestimo" style="border: 2px solid #AEB3E3; padding: 15px; border-radius: 8px; background-color: #ffffff; width: 250px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+//                 <img src="${item.livroCapa}" style="width: 100px; height: 140px; object-fit: cover; border-radius: 4px; margin-bottom: 10px;">
+//                 <h4 style="margin: 5px 0; color: #02005C;">${item.livroTitulo}</h4>
+//                 <p style="margin: 5px 0; font-size: 14px;"><strong>Leitor:</strong> ${item.clienteNome}</p>
+//                 <p style="margin: 5px 0; font-size: 12px; color: #0019CF;"><strong>Devolução:</strong> ${item.dataDevolucao}</p>
+//             </div>
+//         `).join('');
+//     }
+
+//     // 
+//     btnEmprestar.addEventListener('click', () => {
+//         const clienteSelecionado = selectCliente.value;
+//         const livro = JSON.parse(localStorage.getItem('livroSelecionado'));
+
+//         if (!clienteSelecionado || !livro) {
+//             alert("Por favor, selecione um leitor cadastrado!");
+//             return;
+//         }
+
+//         // Para calcular a data de devolução + 7 dias
+//         const hoje = new Date();
+//         const dataDevolucaoObjeto = new Date(hoje);
+//         dataDevolucaoObjeto.setDate(hoje.getDate() + 7);
+//         const dataFormatada = dataDevolucaoObjeto.toLocaleDateString('pt-BR');
+
+//         // 
+//         const novoEmprestimo = {
+//             clienteNome: clienteSelecionado,
+//             livroTitulo: livro.titulo,
+//             livroCapa: livro.capa,
+//             dataDevolucao: dataFormatada
+//         };
+
+//         // Salva no localStorage
+//         const emprestimosAtuais = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
+//         emprestimosAtuais.unshift(novoEmprestimo); // Adiciona no topo da lista
+//         localStorage.setItem('meusEmprestimos', JSON.stringify(emprestimosAtuais));
+//         localStorage.removeItem('livroSelecionado');
+//         alert("Empréstimo registrado com sucesso!");
+//         // Recarrega a tela para atualizar os dados
+//         inicializarPainel();
+//     });
+
+//     // Limpa o histórico de empréstimos
+//     btnLimparEmprestimos.addEventListener('click', () => {
+//         if(confirm("Deseja apagar todos os empréstimos ativos?")) {
+//             localStorage.removeItem('meusEmprestimos');
+//             inicializarPainel();
+//         }
+//     });
+
+//     // Executa as configurações assim que abre a página
+//     inicializarPainel();
+// }
+
+
+const selectCliente = document.querySelector('#select-cliente'); 
 const divLivroInfo = document.querySelector('#livro-selecionado-info');
 const btnEmprestar = document.querySelector('#btn-emprestar');
 const listaEmprestimosUI = document.querySelector('#lista-emprestimos');
 const btnLimparEmprestimos = document.querySelector('#btn-limpar-emprestimos');
 
-//
-if (selectCliente) {
-    //Carrega os dados iniciais na tela
+if (divLivroInfo) {
+    
     function inicializarPainel() {
-        // Pega os clientes cadastrados
-        const clientes = JSON.parse(localStorage.getItem('meusClientes') || '[]');
-        if (clientes.length === 0) {
-            selectCliente.innerHTML = '<option value="">Nenhum cliente cadastrado ainda!</option>';
-        } else {
-            selectCliente.innerHTML = '<option value="">Escolha um Leitor Cadastrado...</option>' + 
-                clientes.map(c => `<option value="${c.nome}">${c.nome} (CPF: ${c.cpf})</option>`).join('');
+        if (selectCliente) {
+            const clientes = JSON.parse(localStorage.getItem('meusClientes') || '[]');
+            if (clientes.length === 0) {
+                selectCliente.innerHTML = '<option value="">Nenhum cliente cadastrado ainda!</option>';
+            } else {
+                selectCliente.innerHTML = '<option value="">Escolha um Leitor Cadastrado...</option>' + 
+                    clientes.map(c => `<option value="${c.nome}">${c.nome} (CPF: ${c.cpf})</option>`).join('');
+            }
         }
 
         // Pega o livro que foi selecionado na página de busca
         const livro = JSON.parse(localStorage.getItem('livroSelecionado'));
         if (!livro) {
-            divLivroInfo.innerHTML = "<p style='color:red;'>Nenhum livro selecionado! Vá na página 'BUSCAR LIVROS' primeiro.</p>";
-            btnEmprestar.disabled = true;
+            divLivroInfo.innerHTML = "<p style='color:red;'>Nenhum livro selecionado!</p>";
+            if (btnEmprestar) btnEmprestar.disabled = true;
         } else {
             divLivroInfo.innerHTML = `
                 <div style="display: flex; align-items: center; gap: 15px; background: #f0f0f0; padding: 10px; border-radius: 5px;">
@@ -158,72 +391,100 @@ if (selectCliente) {
                     </div>
                 </div>
             `;
-            btnEmprestar.disabled = false;
+            if (btnEmprestar) btnEmprestar.disabled = false;
         }
 
-        // Pega a lista de empréstimos que já existem
         renderizarEmprestimos();
     }
 
-    // Pega esses empréstimos -> cards
+
     function renderizarEmprestimos() {
-        const emprestimos = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
-        if (emprestimos.length === 0) {
-            listaEmprestimosUI.innerHTML = "<p style='color: gray;'>Nenhum empréstimo ativo no momento.</p>";
+        if (!listaEmprestimosUI) return;
+
+        const todosEmprestimos = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
+        const usuarioLogado = JSON.parse(localStorage.getItem('clienteLogado'));
+
+        if (!usuarioLogado) {
+            listaEmprestimosUI.innerHTML = "<p style='color: red;'>Faça login para visualizar seus empréstimos.</p>";
             return;
         }
-        listaEmprestimosUI.innerHTML = emprestimos.map(item => `
-            <div class="card-emprestimo" style="border: 2px solid #AEB3E3; padding: 15px; border-radius: 8px; background-color: #ffffff; width: 250px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+
+        // Se for admin mostra TODOS os empréstimos. Se for cliente, filtra apenas os dele.
+        const emprestimosExibidos = usuarioLogado.funcao === 'admin'
+            ? todosEmprestimos
+            : todosEmprestimos.filter(item => item.clienteNome.toLowerCase() === usuarioLogado.nome.toLowerCase());
+
+        if (emprestimosExibidos.length === 0) {
+            listaEmprestimosUI.innerHTML = "<p style='color: gray;'>Nenhum empréstimo ativo registrado.</p>";
+            return;
+        }
+
+        listaEmprestimosUI.innerHTML = emprestimosExibidos.map(item => `
+            <div class="card-emprestimo" style="border: 2px solid #AEB3E3; padding: 15px; border-radius: 8px; background-color: #ffffff; width: 200px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; align-items: center;">
                 <img src="${item.livroCapa}" style="width: 100px; height: 140px; object-fit: cover; border-radius: 4px; margin-bottom: 10px;">
-                <h4 style="margin: 5px 0; color: #02005C;">${item.livroTitulo}</h4>
-                <p style="margin: 5px 0; font-size: 14px;"><strong>Leitor:</strong> ${item.clienteNome}</p>
+                <h4 style="margin: 5px 0; color: #02005C; font-size: 15px;">${item.livroTitulo}</h4>
+                <p style="margin: 5px 0; font-size: 13px; color: gray;"><strong>Leitor:</strong> ${item.clienteNome}</p>
                 <p style="margin: 5px 0; font-size: 12px; color: #0019CF;"><strong>Devolução:</strong> ${item.dataDevolucao}</p>
             </div>
         `).join('');
     }
 
-    // 
-    btnEmprestar.addEventListener('click', () => {
-        const clienteSelecionado = selectCliente.value;
-        const livro = JSON.parse(localStorage.getItem('livroSelecionado'));
+    if (btnEmprestar) {
+        btnEmprestar.addEventListener('click', () => {
+            const livro = JSON.parse(localStorage.getItem('livroSelecionado'));
+            const usuarioLogado = JSON.parse(localStorage.getItem('clienteLogado'));
 
-        if (!clienteSelecionado || !livro) {
-            alert("Por favor, selecione um leitor cadastrado!");
-            return;
-        }
+            if (!usuarioLogado) {
+                alert("Você precisa estar logado para realizar um empréstimo!");
+                return;
+            }
 
-        // Para calcular a data de devolução + 7 dias
-        const hoje = new Date();
-        const dataDevolucaoObjeto = new Date(hoje);
-        dataDevolucaoObjeto.setDate(hoje.getDate() + 7);
-        const dataFormatada = dataDevolucaoObjeto.toLocaleDateString('pt-BR');
+            if (!livro) {
+                alert("Por favor, selecione um livro primeiro!");
+                return;
+            }
 
-        // 
-        const novoEmprestimo = {
-            clienteNome: clienteSelecionado,
-            livroTitulo: livro.titulo,
-            livroCapa: livro.capa,
-            dataDevolucao: dataFormatada
-        };
+            // Define quem é o dono do empréstimo (pega do select se o adm escolheu, se não pega o usuário logado)
+            let donoDoEmprestimo = usuarioLogado.nome;
+            if (usuarioLogado.funcao === 'admin' && selectCliente && selectCliente.value !== "") {
+                donoDoEmprestimo = selectCliente.value;
+            }
 
-        // Salva no localStorage
-        const emprestimosAtuais = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
-        emprestimosAtuais.unshift(novoEmprestimo); // Adiciona no topo da lista
-        localStorage.setItem('meusEmprestimos', JSON.stringify(emprestimosAtuais));
-        localStorage.removeItem('livroSelecionado');
-        alert("Empréstimo registrado com sucesso!");
-        // Recarrega a tela para atualizar os dados
-        inicializarPainel();
-    });
+            // Calcula a data de devolução (+ 7 dias)
+            const hoje = new Date();
+            const dataDevolucaoObjeto = new Date(hoje);
+            dataDevolucaoObjeto.setDate(hoje.getDate() + 7);
+            const dataFormatada = dataDevolucaoObjeto.toLocaleDateString('pt-BR');
 
-    // Limpa o histórico de empréstimos
-    btnLimparEmprestimos.addEventListener('click', () => {
-        if(confirm("Deseja apagar todos os empréstimos ativos?")) {
-            localStorage.removeItem('meusEmprestimos');
+            // Cria o objeto do empréstimo
+            const novoEmprestimo = {
+                clienteNome: donoDoEmprestimo, 
+                livroTitulo: livro.titulo,
+                livroCapa: livro.capa,
+                dataDevolucao: dataFormatada
+            };
+
+            // Salva no localStorage
+            const emprestimosAtuais = JSON.parse(localStorage.getItem('meusEmprestimos') || '[]');
+            emprestimosAtuais.unshift(novoEmprestimo);
+            localStorage.setItem('meusEmprestimos', JSON.stringify(emprestimosAtuais));
+            
+            // Limpa o livro selecionado
+            localStorage.removeItem('livroSelecionado');
+            
+            alert("Empréstimo registrado com sucesso!");
             inicializarPainel();
-        }
-    });
+        });
+    }
 
-    // Executa as configurações assim que abre a página
+    if (btnLimparEmprestimos) {
+        btnLimparEmprestimos.addEventListener('click', () => {
+            if(confirm("Deseja apagar todos os empréstimos ativos?")) {
+                localStorage.removeItem('meusEmprestimos');
+                inicializarPainel();
+            }
+        });
+    }
+
     inicializarPainel();
 }
