@@ -175,3 +175,39 @@ button:disabled {
     border-color: #ff4a4a;
     color: #ff4a4a;
 }
+
+#login-box {
+    background-color: #ffffff;
+    padding: 40px;
+    width: 100%;
+    max-width: 380px; /* Deixa o tamanho bem menor e elegante */
+    margin: 80px auto; /* Centraliza na tela */
+    border-radius: 16px;
+    border: 2.5px solid var(--border-color);
+    box-shadow: 0 6px 12px rgba(174, 179, 227, 0.3);
+    box-sizing: border-box;
+}
+
+#login-box input {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+#login-box .btn-entrar {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+#login-box .btn-cadastrar-link {
+    background: transparent !important;
+    color: var(--primary) !important;
+    border: 2px solid var(--border-color) !important;
+    box-shadow: none !important;
+    width: auto !important; /* Faz o botão não ocupar a linha toda */
+    padding: 8px 20px !important;
+    font-size: 13px !important;
+    margin: 10px auto 0 auto !important;
+    display: inline-block !important;
+}

@@ -1,35 +1,36 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioTech - Login</title>
     <link rel="stylesheet" href="style.css">
-    <title>Login</title>
 </head>
 <body>
-    <header>
-    <nav class="page-nav">
-    </nav>
-    </header>
-    <main class="container-login">
-    <section id="login-box">
+
+    <div id="login-box">
         <h2>LOGIN</h2>
-        <div class="input-group">
-            <label for="user">Login:</label>
-            <input type="text" id="user">
-        </div>
-        <div class="input-group">
-            <label for="pass">Senha:</label>
-            <input type="password" id="pass">
-        </div>
-        <button class="btn-entrar" onclick="event.preventDefault(); fazerLogin()">ENTRAR</button>
-        <!-- <button class="btn-entrar" onclick="event.preventDefault(); irParaGestaoClientes()">CADASTRAR CLIENTES</button> -->
-        <li ><a  href="cadastroClientes.html">CADASTRAR CLIENTES</a></li>
-    </section>
-</main>
-    <footer>
         
-    </footer>
+        <div style="margin-bottom: 15px; text-align: left;">
+            <label style="font-size: 13px; font-weight: bold; color: #02005C;">Login:</label>
+            <input type="text" id="user" placeholder="adm ou seu e-mail">
+        </div>
+        
+        <div style="margin-bottom: 20px; text-align: left;">
+            <label style="font-size: 13px; font-weight: bold; color: #02005C;">Senha:</label>
+            <input type="password" id="pass" placeholder="Digite sua senha">
+        </div>
+        
+        <button class="btn-entrar" onclick="fazerLogin()">ENTRAR</button>
+
+        <div style="text-align: center; margin-top: 25px; border-top: 1px solid #AEB3E3; padding-top: 15px;">
+            <p style="margin: 0 0 10px 0; font-size: 14px; color: #02005C;">Não possui conta?</p>
+            <button type="button" class="btn-cadastrar-link" onclick="window.location.href='cadastroClientes.html'">
+                CADASTRAR-SE
+            </button>
+        </div>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
